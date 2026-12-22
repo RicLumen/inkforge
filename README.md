@@ -57,20 +57,62 @@ python3 short-story-skill/scripts/count_chapters.py 全文.txt --batch-from 5
 python3 short-story-skill/scripts/count_chapters.py 全文.txt --anchor-chapter 6 --final
 ```
 
+### 每日热榜
+
+直接在对话里查榜，看到感兴趣的作品再点名要正文。
+
+```text
+/short-story-skill 看今天的番茄高热榜
+把第 3 篇的正文发给我
+```
+
+默认列出序号、标题、作者、榜别、分类标签和字数。回复序号或标题后，Skill 只获取指定作品，把核对通过的 TXT 发到当前对话。首次取榜时需要在电脑浏览器里登录番茄作家专区。
+
+使用下方的浏览器依赖。安装后也可以在仓库根目录运行。
+
+```bash
+python3 short-story-skill/scripts/hotlist.py --channel 番茄高热
+python3 short-story-skill/scripts/hotlist.py --channel 番茄高热 --rank 3
+```
+
+当天复用榜单和已核对的正文。完整参数见[每日热榜说明](short-story-skill/references/hotlist.md)。
+
+### 从番茄链接导入短故事
+
+在电脑上给 Skill 一个番茄章节链接即可。
+
+```text
+/short-story-skill 帮我拆解这篇短故事的开头、卡点和结局 https://fanqienovel.com/reader/7644837723752104510
+```
+
+如果番茄只展示试读，Skill 会在本机浏览器里打开今日头条同 ID 的公开文章。只有地址、标题、全部试读内容和标注字数都能核对上，才会采用该版本。部分作品没有对应的公开全文，此时只报告能读到的范围。
+
+脚本也可单独使用。首次使用浏览器功能时需要 Node.js 20 以上、npm 和电脑上的 Chrome 或 Edge。在仓库根目录运行下列命令。
+
+```bash
+npm ci --ignore-scripts --prefix short-story-skill/scripts/browser
+python3 short-story-skill/scripts/fanqie.py "https://fanqienovel.com/reader/7644837723752104510" --check
+```
+
+去掉 `--check` 即可将核对过的正文保存到当前目录。加 `--fanqie-only` 则只访问番茄，无需浏览器依赖。详见[番茄导入说明](short-story-skill/references/fanqie.md)。
+
 ## 目录
 
 ```
 inkforge/
-├── .github/workflows/check.yml   # 推送时跑 dev/ 里的两项检查
+├── .github/workflows/check.yml   # 推送时跑 dev/ 里的检查
 ├── dev/                          # 维护用，不进安装包
 │   ├── check_pointers.py         # 文档引用和关键数字检查
-│   └── test_count_chapters.py    # 计数脚本测试
+│   ├── test_count_chapters.py    # 计数脚本测试
+│   ├── test_fanqie.py            # 网页识别和完整性测试
+│   ├── test_toutiao.cjs          # 浏览器读取测试
+│   └── test_hotlist.*            # 每日热榜测试
 ├── samples/model-test.md         # 模型短测结果
 └── short-story-skill/            # 安装包
     ├── SKILL.md                  # 流程和全部规则
     ├── prompts/                  # 构思 / 写作 / 评审提示词
-    ├── references/               # 评审量表、状态卡、去 AI 味检查
-    └── scripts/count_chapters.py # 计数脚本
+    ├── references/               # 评审量表、状态卡、去 AI 味检查、番茄导入
+    └── scripts/                  # 计数、章节导入、每日热榜和浏览器读取
 ```
 
 ## 模型短测

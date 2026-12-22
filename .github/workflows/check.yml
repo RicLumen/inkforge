@@ -16,3 +16,14 @@ jobs:
         run: python3 dev/check_pointers.py
       - name: Counting script regression tests
         run: python3 dev/test_count_chapters.py
+      - name: Fanqie import regression tests
+        run: |
+          python3 dev/test_fanqie.py
+          python3 dev/test_hotlist.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Browser reader regression tests
+        run: |
+          npm ci --ignore-scripts --prefix short-story-skill/scripts/browser
+          node --test dev/test_toutiao.cjs dev/test_hotlist.cjs
