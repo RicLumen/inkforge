@@ -156,17 +156,17 @@ class TestJoin(unittest.TestCase):
                 return code, json.loads(output.getvalue()) if output.getvalue() else {}
 
         with tempfile.TemporaryDirectory() as tmp:
-            dest = Path(tmp) / "book.txt"
-            source = Path(tmp) / "source.txt"
+            dest = Path(tmp) / "book.md"
+            source = Path(tmp) / "source.md"
             self.assertEqual(run("--check")[1]["status"], "preview")
             self.assertEqual(run("-o", dest)[0], 2)
             self.assertFalse(dest.exists())
             run("--preview", "-o", dest)
-            self.assertEqual((Path(tmp) / "book.preview.txt").read_text().strip(), PREVIEW)
+            self.assertEqual((Path(tmp) / "book.preview.md").read_text().strip(), PREVIEW)
             source.write_text(PREVIEW + END[:-2], encoding="utf-8")
             self.assertEqual(run("-o", dest, "--source", source)[0], 2)
             self.assertFalse(dest.exists())
-            self.assertTrue((Path(tmp) / "book.review.txt").is_file())
+            self.assertTrue((Path(tmp) / "book.review.md").is_file())
             source.write_text(PREVIEW + END, encoding="utf-8-sig")
             self.assertEqual(run("-o", dest, "--source", source)[0], 0)
             self.assertEqual(dest.read_text(encoding="utf-8"), PREVIEW + END + "\n")

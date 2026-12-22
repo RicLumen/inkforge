@@ -116,20 +116,20 @@ class TestHotList(unittest.TestCase):
             return "toutiao", BODY
         with patch.object(hl, "resolve", side_effect=read):
             hl.collect(self.folder, self.board, hl.select_rows(self.board, "全部"))
-        self.assertEqual(len(list(self.folder.glob("*.txt"))), 5)
+        self.assertEqual(len(list(self.folder.glob("*.md"))), 5)
         with patch.object(hl, "resolve", return_value=("toutiao", BODY)) as read:
             board = hl.daily(self.folder, DAY)
             hl.collect(self.folder, board, hl.select_rows(board, "全部"))
             read.assert_called_once()
             self.assertEqual(read.call_args.args[0]["id"], "3")
-        self.assertEqual(len(list(self.folder.glob("*.txt"))), 6)
+        self.assertEqual(len(list(self.folder.glob("*.md"))), 6)
 
     def test_channel_filter_and_review_file(self):
         with patch.object(hl, "resolve", return_value=("toutiao", BODY + "？")):
             hl.collect(self.folder, self.board, hl.select_rows(self.board, "渠道高热"))
         rows = self.board["entries"]
         self.assertEqual([r["rank"] for r in rows if r["status"] == "review"], [1,3,5])
-        self.assertEqual(len(list(self.folder.glob("*.review.txt"))), 3)
+        self.assertEqual(len(list(self.folder.glob("*.review.md"))), 3)
         self.assertFalse((self.folder / "index.html").exists())
 
     def test_generic_title_needs_exact_id_intro_and_count(self):

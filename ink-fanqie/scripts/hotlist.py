@@ -108,7 +108,7 @@ def result_entry(rank, row, folder, with_text):
 
 def filename(row):
     title = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", row["title"])[:55]
-    return f"{row['id']}-{title}" + (".review.txt" if row["status"] == "review" else ".txt")
+    return f"{row['id']}-{title}" + (".review.md" if row["status"] == "review" else ".md")
 
 
 def cached(folder, row):

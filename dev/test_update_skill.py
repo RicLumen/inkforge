@@ -69,7 +69,7 @@ class UpdateTests(unittest.TestCase):
         return lock
 
     def test_check_and_apply_only_installed_skills(self):
-        manuscript = self.project / "全文.txt"
+        manuscript = self.project / "全文.md"
         manuscript.write_text("draft")
         other = self.local / "ink-other"
         other.mkdir()
@@ -120,7 +120,7 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(result["skills"]["ink-fanqie"]["status"], "updated")
         self.assertEqual(result["skills"]["ink-update"]["status"], "up_to_date")
         self.assertEqual(prompt.read_text(), "custom")
-        (self.local / "ink-fanqie/notes.txt").write_text("keep")
+        (self.local / "ink-fanqie/notes.md").write_text("keep")
         self.assertEqual(updater.update(self.project)["skills"]["ink-fanqie"]["status"], "modified")
 
     def test_legacy_only_and_mixed_installations(self):

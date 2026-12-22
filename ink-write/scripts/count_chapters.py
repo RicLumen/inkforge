@@ -9,7 +9,7 @@ A first line starting with '# ' that is not a marker is a title and is skipped.
 Counts include punctuation and exclude marker lines and whitespace.
 
 Usage:
-  python3 count_chapters.py 全文.txt [--batch-from N] [--anchor-chapter N --final]
+  python3 count_chapters.py 全文.md [--batch-from N] [--anchor-chapter N --final]
 """
 import argparse
 import re
