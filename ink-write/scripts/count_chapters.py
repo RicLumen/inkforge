@@ -74,7 +74,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
     ap.add_argument("--batch-from", type=int, help="本批首章，输出本批对话占比")
-    ap.add_argument("--anchor-chapter", type=int, help="锚点章号")
+    ap.add_argument("--anchor-chapter", type=int, help="付费卡点章号")
     ap.add_argument("--final", action="store_true", help="全篇写完后计算截断点占比")
     args = ap.parse_args()
 

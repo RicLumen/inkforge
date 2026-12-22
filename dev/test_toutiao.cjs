@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { launch, readArticle } = require('../short-story-skill/scripts/browser/toutiao.cjs');
+const { launch, readArticle } = require('../ink-fanqie/scripts/browser/toutiao.cjs');
 
 test('wait for the article and preserve visible section headings in order', async t => {
   const browser = await launch();

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "short-story-skill/scripts/count_chapters.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "ink-write/scripts/count_chapters.py"
 
 
 def run(text, args=()):

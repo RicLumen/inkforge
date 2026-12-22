@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { launch } = require('../short-story-skill/scripts/browser/toutiao.cjs');
-const { readBoard, story, BOARD, FEED } = require('../short-story-skill/scripts/browser/hotlist.cjs');
+const { launch } = require('../ink-fanqie/scripts/browser/toutiao.cjs');
+const { readBoard, story, BOARD, FEED } = require('../ink-fanqie/scripts/browser/hotlist.cjs');
 
 function entry(index) {
   return {

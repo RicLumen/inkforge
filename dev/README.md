@@ -1,24 +1,20 @@
-# dev/
+# InkForge 开发检查
 
-维护用，不进安装包（安装只复制 `short-story-skill/`）。
+三个技能独立安装。写作和计数在 `ink-write/`，热榜、单章导入与浏览器在 `ink-fanqie/`，统一更新在 `ink-update/`。
 
-- `check_pointers.py`：检查文档里引用的文件是否存在，以及提示词里的关键数字是否与 SKILL.md 一致。
-- `test_count_chapters.py`：计数脚本的测试。
-- `test_update_skill.py` 使用临时 Git 仓库验证检查更新、项目和全局隔离、用户修改保护及失败恢复，不改动真实安装。
-- `test_fanqie.py` 用合成网页检查完整性、跨站匹配、TXT 拼接和输出保护。
-- `test_toutiao.cjs` 在本机浏览器中模拟动态文章页面，检查延迟加载和隐藏段落。测试不向小说站点发请求。
-- `test_hotlist.py` 和 `test_hotlist.cjs` 检查全榜加载、去重、默认只列榜、按序号或标题取文、来源核对与断点续跑。使用模拟数据，无需真实登录。
-
-在仓库根目录运行下列命令。浏览器测试需要 Node.js 20 以上和 Chrome 或 Edge。WSL 使用 Windows 浏览器时，最后一行使用 `node.exe`。
+在仓库根目录运行。浏览器测试使用本机 Chrome 或 Edge，WSL 调用 Windows 浏览器时把最后一行的 `node` 换成 `node.exe`。
 
 ```bash
 python3 dev/check_pointers.py
-python3 dev/test_count_chapters.py
-python3 dev/test_update_skill.py
-python3 dev/test_fanqie.py
-python3 dev/test_hotlist.py
-npm ci --ignore-scripts --prefix short-story-skill/scripts/browser
-node --test dev/test_toutiao.cjs dev/test_hotlist.cjs
+python3 -m unittest discover -s dev -p 'test_*.py'
+npm ci --ignore-scripts --prefix ink-fanqie/scripts/browser
+node --test --test-concurrency=1 dev/test_toutiao.cjs dev/test_hotlist.cjs
 ```
 
-推送时 GitHub Actions 会自动跑以上检查。
+- `check_pointers.py` 核对首页链接、技能名、技能内文件引用和写作规则中的数字。
+- `test_count_chapters.py` 检查字数、对话占比和付费卡点。
+- `test_fanqie.py` 和 `test_toutiao.cjs` 检查正文匹配、试读识别和文件保护。
+- `test_hotlist.py` 和 `test_hotlist.cjs` 检查榜单加载、去重、按需取文和缓存。
+- `test_update_skill.py` 在临时 Git 仓库中检查部分安装、分技能版本、旧版迁移提示、修改保护和失败恢复。
+
+测试使用合成页面和临时文件，不需要登录。推送和提交 PR 时 GitHub Actions 自动运行这些检查。
