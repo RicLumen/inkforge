@@ -16,6 +16,8 @@ jobs:
         run: python3 dev/check_pointers.py
       - name: Counting script regression tests
         run: python3 dev/test_count_chapters.py
+      - name: Skill update regression tests
+        run: python3 dev/test_update_skill.py
       - name: Fanqie import regression tests
         run: |
           python3 dev/test_fanqie.py
