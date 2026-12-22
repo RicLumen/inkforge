@@ -12,18 +12,88 @@
 
 <br />
 
-## 怎么写
+## 安装
 
-构思、写作、评审三个角色分批循环：
+### 让 AI 帮你安装（推荐）
 
-1. 构思角色给下一批的方向，并维护一张状态卡（主线、锚点、基调、视角、时间线、人物画像、人物状态、未收伏笔）。
-2. 写作角色按方向写一批，第一批是引言加第 1–4 章，之后每批 3–4 章（收尾批可更少），写完用计数脚本统计已写全文的字数和对话占比。
-3. 评审角色按八项量表逐项评，写作角色逐条改，评审给出“不用再改”才进下一批；同一批改到第 3 轮仍有分歧，交给用户定。
-4. 全篇写完后，评审角色对照全文核对状态卡，查前后是否自洽，再用脚本核对截断点。
+在支持安装 Skill 的 AI 工具里打开你写小说的文件夹，把下面这段话复制给 AI。
 
-评审最好在独立子 agent 或独立会话里运行，只看本批正文、状态卡、脚本输出和量表。
+```text
+请只在当前项目里安装这个仓库的写作技能 short-story-skill。
+https://github.com/RicLumen/inkforge
+请配好它需要的工具，确认能用后，告诉我怎么开始写第一篇故事。
+```
 
-## 格式要点
+<details>
+<summary>手动安装（当前项目或全局）</summary>
+
+两种方式任选一种。运行命令后，按提示选择你使用的 AI 工具。
+
+**安装到当前项目（推荐）**
+
+在小说项目的根目录打开终端，运行下面的命令。
+
+```bash
+npx skills add RicLumen/inkforge --skill short-story-skill
+```
+
+**全局安装**
+
+如果希望在多个项目里使用同一个技能，可以选择全局安装。
+
+```bash
+npx skills add RicLumen/inkforge --skill short-story-skill -g
+```
+
+</details>
+
+## 使用
+
+装好后，在同一个项目里直接和 AI 聊。如果 AI 没有自动使用这个技能，可以在开头加一句“用 short-story-skill”。
+
+### 用一句话开写
+
+```text
+帮我写一篇一万字左右的番茄悬疑短篇。婚礼当天，我收到了十年前失踪的姐姐发来的消息，她让我别回头。
+```
+
+故事会分批写。读完一批，随时可以告诉 AI 想改哪里。
+
+```text
+把姐姐发来的消息放到第一句，先别揭开她失踪的原因。
+```
+
+### 查每日热榜
+
+```text
+看看今天的番茄高热榜，列出标题、作者、分类和字数。
+```
+
+也可以看「渠道高热」或「全部」。首次查榜时，在弹出的电脑浏览器里登录番茄作家专区。看到感兴趣的作品，再按序号或标题点名。
+
+```text
+把第 3 篇的正文发给我。
+```
+
+### 拆解一篇短故事
+
+把下面的链接换成你想看的番茄章节链接。
+
+```text
+帮我拆解这篇故事，看看开头怎么抓人、付费卡点留了什么悬念、结尾怎么回收伏笔。
+https://fanqienovel.com/reader/7644837723752104510
+```
+
+如果番茄只展示试读，InkForge 会在电脑浏览器里查找并核对今日头条上的公开版本。无法确认全文时，AI 会说明读到了哪里，只分析已读部分。
+
+## 故事是怎么写出来的
+
+1. **你定题材和剧情方向**，AI 帮你梳理人物关系、时间线和未解的伏笔。
+2. **分批写作**，第一批写引言和第 1–4 章，之后每批写 3–4 章，收尾时可以少写。字数和对话占比会自动统计。
+3. **每批按八项标准评审**，逐条修改，通过后再往下写。改到第 3 轮仍有分歧时，AI 会给出两个版本，由你决定。
+4. **写完后通读全篇**，检查人物、时间线和伏笔是否前后一致，再核对付费卡点的位置。
+
+### 默认写作格式
 
 | 项目 | 要求 |
 | :-- | :-- |
@@ -31,89 +101,10 @@
 | 引言 | 约 150 字 |
 | 单章 | 500–1000 字，每章结尾留钩子 |
 | 分段 | 短句为主，每段一到三句，不写大段，也不一句一段 |
-| 截断点 | 锚点章（主角彻底决裂、亮出底牌或核心真相揭开的那一章）末尾就是付费卡点；全篇写完后，引言到锚点章应占全文 35%–55% |
-| 对&#8288;话&#8288;占&#8288;比 | 本批低于 15% 时，评审会点出来 |
+| 截断点 | 锚点章（主角彻底决裂、亮出底牌或核心真相揭开的那一章）末尾就是付费卡点。全篇写完后，引言到锚点章应占全文 35%–55% |
+| 对话占比 | 本批低于 15% 时，评审会点出来 |
 
-完整规则见 [`short-story-skill/SKILL.md`](short-story-skill/SKILL.md)。
-
-## 安装
-
-```bash
-npx skills add RicLumen/inkforge --skill short-story-skill
-```
-
-## 使用
-
-装好后用命令开写，后面直接说你想写什么：
-
-```text
-/short-story-skill 你想写什么
-```
-
-计数脚本也可以单独运行：
-
-```bash
-python3 short-story-skill/scripts/count_chapters.py 全文.txt --batch-from 5
-python3 short-story-skill/scripts/count_chapters.py 全文.txt --anchor-chapter 6 --final
-```
-
-### 每日热榜
-
-直接在对话里查榜，看到感兴趣的作品再点名要正文。
-
-```text
-/short-story-skill 看今天的番茄高热榜
-把第 3 篇的正文发给我
-```
-
-默认列出序号、标题、作者、榜别、分类标签和字数。回复序号或标题后，Skill 只获取指定作品，把核对通过的 TXT 发到当前对话。首次取榜时需要在电脑浏览器里登录番茄作家专区。
-
-使用下方的浏览器依赖。安装后也可以在仓库根目录运行。
-
-```bash
-python3 short-story-skill/scripts/hotlist.py --channel 番茄高热
-python3 short-story-skill/scripts/hotlist.py --channel 番茄高热 --rank 3
-```
-
-当天复用榜单和已核对的正文。完整参数见[每日热榜说明](short-story-skill/references/hotlist.md)。
-
-### 从番茄链接导入短故事
-
-在电脑上给 Skill 一个番茄章节链接即可。
-
-```text
-/short-story-skill 帮我拆解这篇短故事的开头、卡点和结局 https://fanqienovel.com/reader/7644837723752104510
-```
-
-如果番茄只展示试读，Skill 会在本机浏览器里打开今日头条同 ID 的公开文章。只有地址、标题、全部试读内容和标注字数都能核对上，才会采用该版本。部分作品没有对应的公开全文，此时只报告能读到的范围。
-
-脚本也可单独使用。首次使用浏览器功能时需要 Node.js 20 以上、npm 和电脑上的 Chrome 或 Edge。在仓库根目录运行下列命令。
-
-```bash
-npm ci --ignore-scripts --prefix short-story-skill/scripts/browser
-python3 short-story-skill/scripts/fanqie.py "https://fanqienovel.com/reader/7644837723752104510" --check
-```
-
-去掉 `--check` 即可将核对过的正文保存到当前目录。加 `--fanqie-only` 则只访问番茄，无需浏览器依赖。详见[番茄导入说明](short-story-skill/references/fanqie.md)。
-
-## 目录
-
-```
-inkforge/
-├── .github/workflows/check.yml   # 推送时跑 dev/ 里的检查
-├── dev/                          # 维护用，不进安装包
-│   ├── check_pointers.py         # 文档引用和关键数字检查
-│   ├── test_count_chapters.py    # 计数脚本测试
-│   ├── test_fanqie.py            # 网页识别和完整性测试
-│   ├── test_toutiao.cjs          # 浏览器读取测试
-│   └── test_hotlist.*            # 每日热榜测试
-├── samples/model-test.md         # 模型短测结果
-└── short-story-skill/            # 安装包
-    ├── SKILL.md                  # 流程和全部规则
-    ├── prompts/                  # 构思 / 写作 / 评审提示词
-    ├── references/               # 评审量表、状态卡、去 AI 味检查、番茄导入
-    └── scripts/                  # 计数、章节导入、每日热榜和浏览器读取
-```
+[完整写作规则](short-story-skill/SKILL.md) · [每日热榜说明](short-story-skill/references/hotlist.md) · [番茄导入说明](short-story-skill/references/fanqie.md)
 
 ## 模型短测
 
