@@ -2,7 +2,7 @@
 """Count a short-story manuscript: per-chapter length, dialogue ratio,
 and the cutoff-anchor share.
 
-Input is the cumulative manuscript: intro, then chapters. Each chapter
+Input is the cumulative Markdown manuscript: intro, then chapters. Each chapter
 marker sits on its own line, numbered from 1 in order:
   1 / 1. / 1、 / # 1 / 第1章 / 第一章 / 第1章 重逢
 A first line starting with '# ' that is not a marker is a title and is skipped.
