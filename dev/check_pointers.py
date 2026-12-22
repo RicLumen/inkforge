@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "short-story-skill"
-PATH = re.compile(r"(?:references|prompts|scripts)/(?:[\w.-]+/)*[\w.-]+\.(?:md|py|cjs|json)")
+PATH = re.compile(r"(?:references|prompts|scripts|assets)/(?:[\w.-]+/)*[\w.-]+\.(?:md|py|cjs|json|html)")
 NUMBERS = {
     "prompts/writer.md": ["500", "1000", "15%"],
     "prompts/conceiver.md": ["500", "1000"],

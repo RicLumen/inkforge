@@ -160,8 +160,8 @@ def count_matches(text, expected):
     return chapter_length(text, expected) == expected
 
 
-def read_toutiao(item_id):
-    script = Path(__file__).resolve().parent / "browser" / "toutiao.cjs"
+def run_browser(script_name, *args, timeout=60):
+    script = Path(__file__).resolve().parent / "browser" / script_name
     if not (script.parent / "node_modules/playwright-core/package.json").is_file():
         raise ValueError("缺少浏览器依赖，请在技能目录运行 npm ci --ignore-scripts --prefix scripts/browser")
     node = shutil.which("node")
@@ -172,16 +172,20 @@ def read_toutiao(item_id):
     if not node:
         raise ValueError("浏览器读取需要 Node.js 20 或更新版本。")
     try:
-        result = subprocess.run([node, str(script), item_id], capture_output=True,
-                                encoding="utf-8", timeout=60)
+        result = subprocess.run([node, str(script), *args], capture_output=True,
+                                encoding="utf-8", timeout=timeout)
     except subprocess.TimeoutExpired as exc:
-        raise ValueError("今日头条阅读页加载超时。") from exc
+        raise ValueError("浏览器页面加载超时。") from exc
     if result.returncode:
         raise ValueError(result.stderr.strip()[:200] or "浏览器读取失败。")
     return json.loads(result.stdout)
 
 
-def verify_article(info, web, article):
+def read_toutiao(item_id):
+    return run_browser("toutiao.cjs", item_id)
+
+
+def matching_article(info, web, article):
     url = f"https://www.toutiao.com/article/{info['id']}/"
     if not isinstance(article, dict) or article.get("url") != url:
         raise ValueError("今日头条文章地址与章节 ID 不符。")
@@ -197,8 +201,13 @@ def verify_article(info, web, article):
         raise ValueError("今日头条正文与番茄试读内容不一致或存在乱码。")
     if len(body) <= len(prefix):
         raise ValueError("今日头条未提供可核对的完整后文。")
+    return text
+
+
+def verify_article(info, web, article):
+    text = matching_article(info, web, article)
     if not count_matches(text, info["expected"]):
-        size = len(body.replace("\u200c", ""))
+        size = len("".join(text.split()).replace("\u200c", ""))
         raise ValueError(f"今日头条与试读吻合，去空白后 {size} 字，番茄标注 {info['expected']} 字，未确认全文。")
     return text
 

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>每日热榜 · $day · InkForge</title>
+<style>
+*{box-sizing:border-box}
+body{background:#faf9f5;color:#222e2b;font:15px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;margin:0}
+main{max-width:1080px;margin:40px auto;padding:0 26px}
+header,nav,.top,.filters,aside{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,.top,nav{justify-content:space-between}
+.top{letter-spacing:.09em;font-size:12px;font-weight:700;color:#146354;border-bottom:2px solid;padding-bottom:12px}
+h1,h2,p{margin:0}h1{font-size:36px;letter-spacing:.05em;font-family:"Songti SC",SimSun,serif}
+header{padding:24px 0 22px}header p,small{color:#5b6c63}
+nav{padding:0 0 16px}button,input{font:inherit;font-size:14px;border:1px solid #d0d8d3;background:#fff;color:inherit;border-radius:6px;padding:6px 13px}
+button{cursor:pointer}button[aria-pressed=true]{color:white;background:#126150;border-color:#126150}
+input{width:210px}button:hover,input:focus{border-color:#146354}
+article{border-top:1px solid #dedfd9;padding:18px 4px;display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center}
+[hidden]{display:none}h2{font-size:17px;line-height:1.5;overflow-wrap:anywhere}small{font-size:13px}
+.num{font:italic 24px Georgia,serif;color:#75857c}
+article:nth-child(-n+3) .num{color:#be582b}
+.source{font-size:13px}a{color:#146354;text-decoration:none}a:hover{text-decoration:underline}
+.status{font-size:13px;color:#2b6f54}.review,.failed{color:#a74620}.pending{color:#677269}
+.read{display:inline-block;padding:5px 12px;border-radius:5px;background:#dfefe8;font-size:14px;font-weight:600}
+footer{font-size:13px;color:#5b6c63;padding:14px 0 32px;border-top:1px solid #c9d1cb}
+@media(max-width:720px){main{margin:20px auto;padding:0 16px}article{grid-template-columns:32px 1fr}aside{grid-column:2}.filters{gap:6px}button{padding:5px 8px}h1{font-size:30px}input{width:100%}}
+</style>
+<main>
+<div class="top"><span>INKFORGE　/　番茄短故事</span><time>$day · 北京时间</time></div>
+<header><h1>每日热榜</h1><p>$summary</p></header>
+<nav><div class="filters">$buttons</div><input id="query" type="search" placeholder="搜索标题、作者或题材" aria-label="搜索标题、作者或题材"></nav>
+<section>$rows</section>
+<footer><span id="count" aria-live="polite"></span> · 按作家专区展示顺序排列。字数差异见待校对稿，未核对的内容请对照来源。</footer>
+</main>
+<script>
+const query = document.querySelector('#query');
+const list = [...document.querySelectorAll('article')];
+const buttons = [...document.querySelectorAll('button')];
+function update(active) {
+  const term = query.value.trim().toLowerCase();
+  let n = 0;
+  for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.filter === active);
+  for (const row of list) {
+    const match = active === '全部' || active === row.dataset.channel ||
+      (active === '待处理' && row.dataset.state !== 'complete');
+    row.hidden = !match || !row.querySelector('.meta').innerText.toLowerCase().includes(term);
+    if (!row.hidden) n++;
+  }
+  document.querySelector('#count').textContent = '显示 ' + n + ' / ' + list.length + ' 篇';
+}
+buttons.forEach(b => b.onclick = () => update(b.dataset.filter));
+query.oninput = () => update(document.querySelector('[aria-pressed=true]').dataset.filter);
+update('全部');
+</script>
+</html>
