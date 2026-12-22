@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "short-story-skill/scripts"))
 import fanqie
-import fanqie_video
 
 ITEM = "7644837723752104510"
 URL = "https://fanqienovel.com/reader/" + ITEM
@@ -60,9 +59,63 @@ class TestReader(unittest.TestCase):
                      page("<p>甲乙</p>", 2, isChapterLock=True),
                      page("<p>甲乙</p>", 2, needPay=1)]:
             info, web = fanqie.parse_page(html, ITEM)
-            self.assertEqual(fanqie.import_chapter(info, web), ("preview", "甲乙"))
+            self.assertEqual(fanqie.import_chapter(info, web, fanqie_only=True), ("preview", "甲乙"))
         parsed = fanqie.parse_page(page("<p>甲乙</p>", 20), ITEM)
-        self.assertEqual(fanqie.import_chapter(*parsed)[0], "unverified")
+        self.assertEqual(fanqie.import_chapter(*parsed, fanqie_only=True)[0], "unverified")
+
+
+class TestBrowserFallback(unittest.TestCase):
+    def setUp(self):
+        self.info = {"id": ITEM, "title": "雨巷", "expected": SIZE, "locked": True}
+        self.article = {
+            "url": f"https://www.toutiao.com/article/{ITEM}/",
+            "title": "雨巷", "lines": (PREVIEW + END).splitlines(),
+        }
+
+    def test_automatic_import_and_check(self):
+        self.article["lines"][0] = "一只 旧怀表落在雨水里。"
+        with patch.object(fanqie, "fetch", return_value=(self.info, PREVIEW)), \
+             patch.object(fanqie, "read_toutiao", return_value=self.article) as read, \
+             patch.object(sys, "argv", ["fanqie.py", URL, "--check"]), \
+             redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(fanqie.main(), 0)
+        read.assert_called_once_with(ITEM)
+        result = json.loads(output.getvalue())
+        self.assertEqual((result["status"], result["source"], result["chars"]),
+                         ("complete", "toutiao", SIZE))
+        self.assertEqual(result["source_url"], self.article["url"])
+        self.assertNotIn("file", result)
+        self.assertNotIn("怀表", output.getvalue())
+
+    def test_other_title_id_partial_and_same_size_impostor(self):
+        for changes in [
+            {"title": "雨巷续集"}, {"url": "https://www.toutiao.com/article/123/"},
+            {"lines": [PREVIEW]}, {"lines": [PREVIEW + END[:-1]]},
+            {"lines": [PREVIEW + END, "评论"]},
+            {"lines": [(PREVIEW + END).replace("怀表", "手表")]},
+            {"lines": [PREVIEW + END[:-1] + "\ue999"]}, {"lines": "坏格式"},
+        ]:
+            with self.subTest(changes=changes), \
+                 patch.object(fanqie, "read_toutiao", return_value=self.article | changes):
+                self.assertEqual(fanqie.import_chapter(self.info, PREVIEW), ("preview", PREVIEW))
+                self.assertNotIn("source_url", self.info)
+
+    def test_failure_keeps_only_the_original_preview(self):
+        with patch.object(fanqie, "read_toutiao", side_effect=OSError("浏览器未启动")):
+            self.assertEqual(fanqie.import_chapter(self.info, PREVIEW), ("preview", PREVIEW))
+            self.assertIn("浏览器未启动", self.info["hint"])
+
+    def test_no_browser_when_original_is_complete_or_fanqie_only(self):
+        with patch.object(fanqie, "read_toutiao") as read:
+            self.assertEqual(fanqie.import_chapter(self.info, PREVIEW, fanqie_only=True)[0], "preview")
+            self.info["locked"] = False
+            self.assertEqual(fanqie.import_chapter(self.info, PREVIEW + END)[0], "complete")
+            read.assert_not_called()
+
+    def test_truncated_without_gate(self):
+        self.info["locked"] = False
+        with patch.object(fanqie, "read_toutiao", return_value=self.article):
+            self.assertEqual(fanqie.import_chapter(self.info, PREVIEW), ("complete", PREVIEW + END))
 
 
 class TestJoin(unittest.TestCase):
@@ -76,18 +129,13 @@ class TestJoin(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fanqie.join_source(PREVIEW, text)
 
-    def test_recording_always_needs_review(self):
-        info = {"locked": True, "expected": SIZE}
-        with patch.object(fanqie_video, "read_video", return_value=PREVIEW + END):
-            self.assertEqual(fanqie.import_chapter(info, PREVIEW, Path("phone.MOV")),
-                             ("review", PREVIEW + END))
-
     def test_output_files_and_exit_codes(self):
         info = {"id": ITEM, "expected": SIZE, "locked": True}
 
         def run(*args):
             output = io.StringIO()
-            with patch.object(fanqie, "fetch", return_value=(info.copy(), PREVIEW)), \
+            with patch.object(fanqie, "read_toutiao", side_effect=ValueError("不可用")), \
+                 patch.object(fanqie, "fetch", return_value=(info.copy(), PREVIEW)), \
                  patch.object(sys, "argv", ["fanqie.py", URL, *map(str, args)]), \
                  redirect_stdout(output), redirect_stderr(io.StringIO()):
                 code = fanqie.main()

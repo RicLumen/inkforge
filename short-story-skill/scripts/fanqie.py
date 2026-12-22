@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Import one Fanqie chapter, optionally joining an overlapping local text or recording."""
+"""Import one chapter, verifying a public Toutiao edition if Fanqie only has a preview."""
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
 from difflib import SequenceMatcher
 from html.parser import HTMLParser
-from pathlib import Path
 from http.client import HTTPException
+from pathlib import Path
 from urllib.request import HTTPRedirectHandler, build_opener
 
 # Visible glyphs of the reader's dc027189e0ba4cd typeface. U+E3E8 onwards,
@@ -112,6 +114,7 @@ def parse_page(page, item_id):
     return {
         "id": item_id, "title": chapter.get("title"), "expected": expected,
         "locked": bool(locked), "web_chars": len(text.replace("\n", "")),
+        "web_paragraphs": len(parsed.lines),
     }, text
 
 
@@ -120,7 +123,7 @@ def index_text(text):
     return "".join(text[i] for i in positions), positions
 
 
-def join_source(web, source, recording=False):
+def join_source(web, source):
     """Find a unique shared passage close to the web cutoff, including across line wraps."""
     left, a = index_text(web)
     right, b = index_text(source)
@@ -130,49 +133,92 @@ def join_source(web, source, recording=False):
     matches = SequenceMatcher(None, suffix, right, autojunk=False).get_matching_blocks()
     for i, j, size in reversed(matches):
         distance = len(suffix) - i - size
-        if size < 20 or distance > (40 if recording else 0):
+        if size < 20 or distance:
             continue
         shared = suffix[i:i + size]
         if right.find(shared) != right.rfind(shared) or left.find(shared) != left.rfind(shared):
             raise ValueError("衔接处有多处重复，无法确定拼接位置。")
-        if j + size + distance >= len(b):
+        if j + size >= len(b):
             break
         # Cut inside a matched passage so punctuation belongs to exactly one side.
         cut = size - 1
         return web[:a[len(left) - len(suffix) + i + cut]] + source[b[j + cut]:]
-    raise ValueError("找不到可靠的衔接段，请从网页截断前一屏开始，保留至少一段重叠文字。")
+    raise ValueError("TXT 未覆盖试读结尾或缺少后文，无法安全拼接。")
 
 
 def count_matches(text, expected):
     return expected in (len(text.replace("\n", "")), len("".join(text.split())))
 
 
-def import_chapter(info, web, source=None, crop=None):
+def read_toutiao(item_id):
+    script = Path(__file__).resolve().parent / "browser" / "toutiao.cjs"
+    if not (script.parent / "node_modules/playwright-core/package.json").is_file():
+        raise ValueError("缺少浏览器依赖，请在技能目录运行 npm ci --ignore-scripts --prefix scripts/browser")
+    node = shutil.which("node")
+    # A WSL process can use the installed Windows browser via Windows Node.
+    if sys.platform == "linux" and shutil.which("wslpath") and shutil.which("node.exe"):
+        node = shutil.which("node.exe")
+        script = subprocess.check_output(["wslpath", "-w", str(script)], text=True).strip()
+    if not node:
+        raise ValueError("浏览器读取需要 Node.js 20 或更新版本。")
+    try:
+        result = subprocess.run([node, str(script), item_id], capture_output=True,
+                                encoding="utf-8", timeout=60)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("今日头条阅读页加载超时。") from exc
+    if result.returncode:
+        raise ValueError(result.stderr.strip()[:200] or "浏览器读取失败。")
+    return json.loads(result.stdout)
+
+
+def verify_article(info, web, article):
+    url = f"https://www.toutiao.com/article/{info['id']}/"
+    if not isinstance(article, dict) or article.get("url") != url:
+        raise ValueError("今日头条文章地址与章节 ID 不符。")
+    if not info.get("title") or article.get("title") != info["title"]:
+        raise ValueError("两站标题不一致。")
+    lines = article.get("lines")
+    if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):
+        raise ValueError("今日头条正文格式无法识别。")
+    text = "\n".join(lines)
+    prefix = "".join(web.split())
+    body = "".join(text.split())
+    if not prefix or UNKNOWN.search(text) or not body.startswith(prefix):
+        raise ValueError("今日头条正文与番茄试读内容不一致或存在乱码。")
+    if len(body) <= len(prefix) or not count_matches(text, info["expected"]):
+        raise ValueError("今日头条未提供可核对的完整后文。")
+    return text
+
+
+def import_chapter(info, web, source=None, fanqie_only=False):
     expected = info["expected"]
+    info["source"] = "fanqie"
     if not info["locked"] and count_matches(web, expected):
         return "complete", web
-    if not source:
-        return "preview" if info["locked"] else "unverified", web
-
-    recording = source.suffix.lower() in {".mov", ".mp4"}
-    if recording:
-        from fanqie_video import read_video
-        extra = read_video(source, crop)
-    elif source.suffix.lower() == ".txt":
-        extra = source.read_text(encoding="utf-8-sig").strip()
-    else:
-        raise ValueError("仅支持 UTF-8 TXT 或 MOV、MP4 竖屏录屏。")
-    merged = join_source(web, extra, recording)
-    status = "complete" if not recording and count_matches(merged, expected) else "review"
-    return status, merged
+    if source:
+        if source.suffix.lower() != ".txt":
+            raise ValueError("本地补充材料仅支持 UTF-8 TXT。")
+        merged = join_source(web, source.read_text(encoding="utf-8-sig").strip())
+        info["source"] = "fanqie+txt"
+        return ("complete" if count_matches(merged, expected) else "review"), merged
+    if not fanqie_only:
+        try:
+            article = read_toutiao(info["id"])
+            text = verify_article(info, web, article)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            info["hint"] = str(exc)
+        else:
+            info.update(source="toutiao", source_url=article["url"])
+            return "complete", text
+    return ("preview" if info["locked"] else "unverified"), web
 
 
 def main():
-    ap = argparse.ArgumentParser(description="导入番茄小说单章，检查试读截断，按重叠段拼接本地材料。")
+    ap = argparse.ArgumentParser(description="读取番茄单章，遇到试读时自动核对今日头条公开文章。")
     ap.add_argument("url", help="番茄 /reader/ 章节链接")
-    ap.add_argument("--source", type=Path, help="包含截断前后内容的 TXT 或 MOV、MP4 录屏")
-    ap.add_argument("--crop", nargs=2, type=int, metavar=("TOP", "BOTTOM"),
-                    help="录屏顶部和底部裁掉的百分比，默认 10 6")
+    sources = ap.add_mutually_exclusive_group()
+    sources.add_argument("--fanqie-only", action="store_true", help="仅访问番茄，不检查今日头条")
+    sources.add_argument("--source", type=Path, help="用含试读末尾的本地 TXT 补充，不检查今日头条")
     ap.add_argument("-o", "--output", type=Path, help="指定正文文件名，待校对稿自动加 .review")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="只检查网页，不写文件")
@@ -180,15 +226,16 @@ def main():
     args = ap.parse_args()
     if args.check and (args.source or args.output):
         ap.error("--check 不能与 --source 或 -o 同用")
-    if args.crop and (not args.source or args.source.suffix.lower() not in {".mov", ".mp4"}):
-        ap.error("--crop 需要配合 --source 录屏使用")
     try:
         info, web = fetch(args.url)
-        status, text = import_chapter(info, web, args.source, args.crop)
-        info.update(status=status, chars=len(text.replace("\n", "")), paragraphs=len(text.splitlines()))
+        status, text = import_chapter(info, web, args.source, args.fanqie_only)
+        chars = len(text.replace("\n", ""))
+        if status == "complete" and chars != info["expected"]:
+            chars = len("".join(text.split()))
+        info.update(status=status, chars=chars, paragraphs=len(text.splitlines()))
         partial = status in ("preview", "unverified")
         if partial:
-            info["hint"] = "网页内容不完整。可用 --source 补充从截断前一屏开始的材料。"
+            info.setdefault("hint", "番茄阅读页正文不完整。")
             info["cutoff"] = web[-32:].replace("\n", "")
         if not args.check and (not partial or args.preview):
             dest = args.output or Path(f"fanqie-{info['id']}.txt")
@@ -196,7 +243,7 @@ def main():
                 dest = dest.with_name(dest.stem + ".preview.txt")
             elif status == "review":
                 dest = dest.with_name(dest.stem + ".review.txt")
-                info["hint"] = "录屏识别或字数未能核对，请检查衔接、错字、漏段和结尾。"
+                info["hint"] = "拼接后的字数与标注不符，请核对本地材料。"
             with dest.open("x", encoding="utf-8") as f:
                 f.write(text + "\n")
             info["file"] = str(dest)

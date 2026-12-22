@@ -18,7 +18,10 @@ jobs:
         run: python3 dev/test_count_chapters.py
       - name: Fanqie import regression tests
         run: python3 dev/test_fanqie.py
-      - name: Scrolling video regression tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Browser reader regression tests
         run: |
-          python3 -m pip install opencv-python-headless
-          python3 dev/test_fanqie_video.py
+          npm ci --ignore-scripts --prefix short-story-skill/scripts/browser
+          node --test dev/test_toutiao.cjs

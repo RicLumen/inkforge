@@ -57,21 +57,24 @@ python3 short-story-skill/scripts/count_chapters.py 全文.txt --batch-from 5
 python3 short-story-skill/scripts/count_chapters.py 全文.txt --anchor-chapter 6 --final
 ```
 
-### 导入番茄短故事
+### 从番茄链接导入短故事
 
-把章节链接发给 Skill 即可检查正文是否完整。有补充材料时，可以这样说。
+在电脑上给 Skill 一个番茄章节链接即可。
 
 ```text
-/short-story-skill 检查这个番茄章节。若有截断，用附件「后半篇.MOV」补齐，再分析开头的悬念。
+/short-story-skill 帮我拆解这篇短故事的开头、卡点和结局 https://fanqienovel.com/reader/7644837723752104510
 ```
 
-网页只提供试读时，链接本身无法补出后文。可以用有权使用的 TXT，或在 iPhone 上从截断前一屏开始连续录一次，慢慢向上滚到结尾。工具自动去重、在本机识别录屏并拼接，录屏结果单独保存为待校对稿。无需逐页截图或提供账号。
+如果番茄只展示试读，Skill 会在本机浏览器里打开今日头条同 ID 的公开文章。只有地址、标题、全部试读内容和标注字数都能核对上，才会采用该版本。部分作品没有对应的公开全文，此时只报告能读到的范围。
+
+脚本也可单独使用。首次使用浏览器功能时需要 Node.js 20 以上、npm 和电脑上的 Chrome 或 Edge。在仓库根目录运行下列命令。
 
 ```bash
+npm ci --ignore-scripts --prefix short-story-skill/scripts/browser
 python3 short-story-skill/scripts/fanqie.py "https://fanqienovel.com/reader/7644837723752104510" --check
 ```
 
-只读网页或拼接 TXT 用 Python 标准库即可。录屏依赖、裁剪选项和输出状态见[番茄导入说明](short-story-skill/references/fanqie.md)。
+去掉 `--check` 即可将核对过的正文保存到当前目录。加 `--fanqie-only` 则只访问番茄，无需浏览器依赖。详见[番茄导入说明](short-story-skill/references/fanqie.md)。
 
 ## 目录
 
@@ -81,13 +84,14 @@ inkforge/
 ├── dev/                          # 维护用，不进安装包
 │   ├── check_pointers.py         # 文档引用和关键数字检查
 │   ├── test_count_chapters.py    # 计数脚本测试
-│   └── test_fanqie*.py           # 阅读页、拼接与录屏测试
+│   ├── test_fanqie.py            # 网页识别和完整性测试
+│   └── test_toutiao.cjs          # 浏览器读取测试
 ├── samples/model-test.md         # 模型短测结果
 └── short-story-skill/            # 安装包
     ├── SKILL.md                  # 流程和全部规则
     ├── prompts/                  # 构思 / 写作 / 评审提示词
     ├── references/               # 评审量表、状态卡、去 AI 味检查、番茄导入
-    └── scripts/                  # 计数、番茄章节导入和录屏识别
+    └── scripts/                  # 计数、番茄章节导入和浏览器读取
 ```
 
 ## 模型短测

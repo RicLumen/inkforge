@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "short-story-skill"
-PATH = re.compile(r"(?:references|prompts|scripts)/[\w.-]+\.(?:md|py)")
+PATH = re.compile(r"(?:references|prompts|scripts)/(?:[\w.-]+/)*[\w.-]+\.(?:md|py|cjs|json)")
 NUMBERS = {
     "prompts/writer.md": ["500", "1000", "15%"],
     "prompts/conceiver.md": ["500", "1000"],
@@ -17,6 +17,8 @@ NUMBERS = {
 
 failures = []
 for f in sorted(ROOT.rglob("*.md")):
+    if "node_modules" in f.parts:
+        continue
     for p in PATH.findall(f.read_text(encoding="utf-8")):
         if not (ROOT / p).exists():
             failures.append(f"{f.relative_to(ROOT)}: 引用的 {p} 不存在")
