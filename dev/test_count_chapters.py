@@ -14,7 +14,7 @@ SCRIPT = Path(__file__).resolve().parent.parent / "ink-write/scripts/count_chapt
 
 def run(text, args=()):
     with tempfile.TemporaryDirectory() as d:
-        f = Path(d) / "t.txt"
+        f = Path(d) / "t.md"
         f.write_text(text, encoding="utf-8")
         return subprocess.run([sys.executable, str(SCRIPT), str(f), *args],
                               capture_output=True, text=True)

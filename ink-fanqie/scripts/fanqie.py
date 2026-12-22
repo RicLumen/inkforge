@@ -145,7 +145,7 @@ def join_source(web, source):
         # Cut inside a matched passage so punctuation belongs to exactly one side.
         cut = size - 1
         return web[:a[len(left) - len(suffix) + i + cut]] + source[b[j + cut]:]
-    raise ValueError("TXT 未覆盖试读结尾或缺少后文，无法安全拼接。")
+    raise ValueError("Markdown 未覆盖试读结尾或缺少后文，无法安全拼接。")
 
 
 def chapter_length(text, expected):
@@ -218,10 +218,10 @@ def import_chapter(info, web, source=None, fanqie_only=False):
     if not info["locked"] and count_matches(web, expected):
         return "complete", web
     if source:
-        if source.suffix.lower() != ".txt":
-            raise ValueError("本地补充材料仅支持 UTF-8 TXT。")
+        if source.suffix.lower() != ".md":
+            raise ValueError("本地补充材料仅支持 UTF-8 Markdown（.md）。")
         merged = join_source(web, source.read_text(encoding="utf-8-sig").strip())
-        info["source"] = "fanqie+txt"
+        info["source"] = "fanqie+md"
         return ("complete" if count_matches(merged, expected) else "review"), merged
     if not fanqie_only:
         try:
@@ -240,7 +240,7 @@ def main():
     ap.add_argument("url", help="番茄 /reader/ 章节链接")
     sources = ap.add_mutually_exclusive_group()
     sources.add_argument("--fanqie-only", action="store_true", help="仅访问番茄，不检查今日头条")
-    sources.add_argument("--source", type=Path, help="用含试读末尾的本地 TXT 补充，不检查今日头条")
+    sources.add_argument("--source", type=Path, help="用含试读末尾的本地 Markdown 补充，不检查今日头条")
     ap.add_argument("-o", "--output", type=Path, help="指定正文文件名，待校对稿自动加 .review")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="只检查网页，不写文件")
@@ -258,11 +258,11 @@ def main():
             info.setdefault("hint", "番茄阅读页正文不完整。")
             info["cutoff"] = web[-32:].replace("\n", "")
         if not args.check and (not partial or args.preview):
-            dest = args.output or Path(f"fanqie-{info['id']}.txt")
+            dest = args.output or Path(f"fanqie-{info['id']}.md")
             if partial:
-                dest = dest.with_name(dest.stem + ".preview.txt")
+                dest = dest.with_name(dest.stem + ".preview.md")
             elif status == "review":
-                dest = dest.with_name(dest.stem + ".review.txt")
+                dest = dest.with_name(dest.stem + ".review.md")
                 info["hint"] = "拼接后的字数与标注不符，请核对本地材料。"
             with dest.open("x", encoding="utf-8") as f:
                 f.write(text + "\n")

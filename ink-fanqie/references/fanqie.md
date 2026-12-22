@@ -28,10 +28,10 @@ npm ci --ignore-scripts --prefix scripts/browser
 
 | status | 结果与处理 |
 | --- | --- |
-| `complete` | 退出码 0。默认保存为 `fanqie-章节ID.txt`，可用 `-o` 指定文件。可继续分析全文。 |
-| `preview` / `unverified` | 退出码 2。报告 `hint`，只分析已读部分。显式加 `--preview` 可以另存为 `*.preview.txt`。 |
-| `review` | 退出码 2。本地 TXT 拼接后字数有差异，写入 `*.review.txt`，核对后再分析全文。 |
+| `complete` | 退出码 0。默认保存为 `fanqie-章节ID.md`，可用 `-o` 指定文件。可继续分析全文。 |
+| `preview` / `unverified` | 退出码 2。报告 `hint`，只分析已读部分。显式加 `--preview` 可以另存为 `*.preview.md`。 |
+| `review` | 退出码 2。本地 Markdown 拼接后字数有差异，写入 `*.review.md`，核对后再分析全文。 |
 
-若用户已提供 UTF-8 TXT，可以加 `--source 参考稿.txt`，脚本将改用本地材料补充后文，不访问今日头条。TXT 需含试读结尾处可唯一定位的至少 20 个连续汉字或字母数字，匹配时忽略标点和换行。
+若用户已提供 UTF-8 Markdown，可以加 `--source 参考稿.md`，脚本将改用本地材料补充后文，不访问今日头条。参考稿需含试读结尾处可唯一定位的至少 20 个连续汉字或字母数字，匹配时忽略标点和换行。
 
 以 `file` 字段为实际文件位置。脚本不会覆盖已有文件，退出码 1 表示导入失败。不要把导入稿放入技能包或提交到仓库。
