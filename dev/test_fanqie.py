@@ -38,6 +38,13 @@ class TestReader(unittest.TestCase):
         self.assertEqual(web, "河 畔&风\n第二\n行")
         self.assertEqual(fanqie.import_chapter(info, web), ("complete", web))
 
+    def test_section_headings_count_with_their_paragraphs(self):
+        html = page("<h1>序</h1><p>雨停了。</p><h2><b>次日</b></h2><p>晴。</p>" +
+                    GATE + "<h2>推荐</h2>")
+        info, web = fanqie.parse_page(html, ITEM)
+        self.assertEqual(web, "序\n雨停了。\n次日\n晴。")
+        self.assertEqual(info["web_paragraphs"], 4)
+
     def test_wrong_site_or_page(self):
         for url in ["file:///etc/passwd", URL + "/bad", URL.replace(".com/", ".com.example/")]:
             with self.assertRaises(ValueError):
@@ -86,6 +93,13 @@ class TestBrowserFallback(unittest.TestCase):
         self.assertEqual(result["source_url"], self.article["url"])
         self.assertNotIn("file", result)
         self.assertNotIn("怀表", output.getvalue())
+
+    def test_zero_width_non_joiner_does_not_hide_missing_characters(self):
+        full = PREVIEW + END.replace("店主", "店\u200c主")
+        self.article["lines"] = full.splitlines()
+        self.assertEqual(fanqie.verify_article(self.info, PREVIEW, self.article), full)
+        self.assertEqual(fanqie.chapter_length(full, SIZE), SIZE)
+        self.assertFalse(fanqie.count_matches(full[:-1], SIZE))
 
     def test_other_title_id_partial_and_same_size_impostor(self):
         for changes in [

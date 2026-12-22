@@ -19,10 +19,12 @@ async function readArticle(page, id) {
   const url = 'https://www.toutiao.com/article/' + id + '/';
   await page.goto(url, { waitUntil: 'commit', timeout: 15000 });
   const result = await page.waitForFunction(expected => {
-    if (location.origin + location.pathname !== expected) return null;
+    // Large server-rendered articles can already have paragraphs while the
+    // browser is still parsing the rest of the document.
+    if (document.readyState === 'loading' || location.origin + location.pathname !== expected) return null;
     const visible = el => el?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     const heading = document.querySelector('h1');
-    const lines = [...document.querySelectorAll('article p')]
+    const lines = [...document.querySelectorAll('article :is(p, h1, h2, h3, h4, h5, h6)')]
       .filter(visible).map(el => el.innerText.trim()).filter(Boolean);
     if (lines.length && visible(heading) && heading.innerText.trim()) {
       return { url: expected, title: heading.innerText.trim(), lines };

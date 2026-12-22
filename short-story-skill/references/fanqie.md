@@ -22,7 +22,7 @@ npm ci --ignore-scripts --prefix scripts/browser
 
 ## 核对结果
 
-读取输出 JSON 的 `status`、`source`、`chars` 和 `expected`。采用今日头条版本时，`source_url` 给出实际来源。脚本要求文章地址与章节 ID 对应、标题一致、忽略空白后的全文以全部番茄试读文字开头，且提供了额外正文，总字数与番茄标注吻合。核对字数时兼容平台忽略空格的情况。
+读取输出 JSON 的 `status`、`source`、`chars` 和 `expected`。采用今日头条版本时，`source_url` 给出实际来源。脚本要求文章地址与章节 ID 对应、标题一致、忽略空白后的全文以全部番茄试读文字开头，且提供了额外正文，总字数与番茄标注吻合。两站均保留正文内的小节标题。计数忽略零宽非连接符 U+200C，兼容平台忽略空格的情况。若正文前缀吻合但字数有差异，报告两站数字，不能据此判定缺了哪些内容。
 
 `locked`、`web_chars`、`web_paragraphs` 只描述番茄页面。最终状态以 `status` 为准。原站显示试读，同时 `source=toutiao` 且 `status=complete`，表示已从公开文章核对到全文。
 

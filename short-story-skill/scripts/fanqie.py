@@ -59,7 +59,9 @@ def fetch(url):
 
 
 class Paragraphs(HTMLParser):
-    """Preserve the reader's paragraphs without executing remote markup."""
+    """Read paragraphs and section headings in order, without executing markup."""
+
+    BLOCKS = {"p", "h1", "h2", "h3", "h4", "h5", "h6"}
 
     def __init__(self):
         super().__init__()
@@ -70,7 +72,7 @@ class Paragraphs(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if dict(attrs).get("data-fanqie-type") == "pay_tag":
             self.gate = True
-        if tag == "p":
+        if tag in self.BLOCKS:
             self.current = []
         elif tag == "br" and self.current is not None:
             self.current.append("\n")
@@ -80,7 +82,7 @@ class Paragraphs(HTMLParser):
             self.current.append(data)
 
     def handle_endtag(self, tag):
-        if tag == "p" and self.current is not None:
+        if tag in self.BLOCKS and self.current is not None:
             line = "".join(self.current).strip()
             if line:
                 self.lines.append(line)
@@ -146,8 +148,16 @@ def join_source(web, source):
     raise ValueError("TXT 未覆盖试读结尾或缺少后文，无法安全拼接。")
 
 
+def chapter_length(text, expected):
+    # Retain the original text. Some editions include invisible U+200C marks
+    # that are excluded from the publisher's character count.
+    visible = text.replace("\u200c", "")
+    compact = len("".join(visible.split()))
+    return compact if compact == expected else len(visible.replace("\n", ""))
+
+
 def count_matches(text, expected):
-    return expected in (len(text.replace("\n", "")), len("".join(text.split())))
+    return chapter_length(text, expected) == expected
 
 
 def read_toutiao(item_id):
@@ -185,8 +195,11 @@ def verify_article(info, web, article):
     body = "".join(text.split())
     if not prefix or UNKNOWN.search(text) or not body.startswith(prefix):
         raise ValueError("今日头条正文与番茄试读内容不一致或存在乱码。")
-    if len(body) <= len(prefix) or not count_matches(text, info["expected"]):
+    if len(body) <= len(prefix):
         raise ValueError("今日头条未提供可核对的完整后文。")
+    if not count_matches(text, info["expected"]):
+        size = len(body.replace("\u200c", ""))
+        raise ValueError(f"今日头条与试读吻合，去空白后 {size} 字，番茄标注 {info['expected']} 字，未确认全文。")
     return text
 
 
@@ -229,9 +242,7 @@ def main():
     try:
         info, web = fetch(args.url)
         status, text = import_chapter(info, web, args.source, args.fanqie_only)
-        chars = len(text.replace("\n", ""))
-        if status == "complete" and chars != info["expected"]:
-            chars = len("".join(text.split()))
+        chars = chapter_length(text, info["expected"])
         info.update(status=status, chars=chars, paragraphs=len(text.splitlines()))
         partial = status in ("preview", "unverified")
         if partial:
