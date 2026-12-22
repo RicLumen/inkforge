@@ -27,5 +27,5 @@ jobs:
           node-version: "22"
       - name: Browser reader regression tests
         run: |
-          npm ci --ignore-scripts --prefix short-story-skill/scripts/browser
-          node --test dev/test_toutiao.cjs dev/test_hotlist.cjs
+          npm ci --ignore-scripts --prefix ink-fanqie/scripts/browser
+          node --test --test-concurrency=1 dev/test_toutiao.cjs dev/test_hotlist.cjs

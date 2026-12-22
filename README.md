@@ -3,135 +3,79 @@
 <img src="assets/inkforge-title-light.svg#gh-light-mode-only" alt="InkForge" width="520" />
 <img src="assets/inkforge-title-dark.svg#gh-dark-mode-only" alt="InkForge" width="520" />
 
-### 中文短篇网文写作 skill
-
-<img src="https://img.shields.io/badge/version-v2.0.0-555?style=flat-square" alt="版本" height="28" />
-<img src="https://img.shields.io/badge/license-MITNC--1.0-555?style=flat-square" alt="License" height="28" />
-
 </div>
 
-<br />
+InkForge 用来写中文短篇网文、查番茄热榜和拆解短故事，不适用于长篇、分卷大纲、世界观搭建、英文短篇或纯文学短篇。
+
+## 环境依赖
+
+- Python 3 用于计数、导入和更新，更新还需要 Git。
+- Node.js ≥ 20 和 npm 用于 npx 安装、查热榜和核对头条全文，后两项还需要 Chrome 或 Edge。
+- 没有子 agent 时，AI 在当前对话里复审，每批写完等你确认再继续。
 
 ## 安装
 
-### 让 AI 帮你安装（推荐）
-
-在支持安装 Skill 的 AI 工具里打开你写小说的文件夹，把下面这段话复制给 AI。
+### 让 AI 代装
 
 ```text
-请只在当前项目里安装这个仓库的写作技能 short-story-skill。
-https://github.com/RicLumen/inkforge
-请配好它需要的工具，确认能用后，告诉我怎么开始写第一篇故事。
+把 https://github.com/RicLumen/inkforge 的 skill 装到当前项目并配好依赖。
 ```
 
 <details>
-<summary>手动安装（当前项目或全局）</summary>
+<summary>手动安装（当前项目 / 全局）</summary>
 
-两种方式任选一种。运行命令后，按提示选择你使用的 AI 工具。
-
-**安装到当前项目（推荐）**
-
-在小说项目的根目录打开终端，运行下面的命令。
+当前项目
 
 ```bash
-npx skills add RicLumen/inkforge --skill short-story-skill
+npx skills add RicLumen/inkforge --skill ink-write ink-fanqie ink-update
 ```
 
-**全局安装**
-
-如果希望在多个项目里使用同一个技能，可以选择全局安装。
+全局
 
 ```bash
-npx skills add RicLumen/inkforge --skill short-story-skill -g
+npx skills add RicLumen/inkforge --skill ink-write ink-fanqie ink-update -g
 ```
+
+按需保留技能名。在装好的 `ink-fanqie/` 目录运行一次 `npm ci --ignore-scripts --prefix scripts/browser`，热榜和单章导入共用这套依赖。
 
 </details>
 
-## 使用
+## 3 个 skill 速查
 
-装好后，在同一个项目里直接和 AI 聊。如果 AI 没有自动使用这个技能，可以在开头加一句“用 short-story-skill”。
+用下表的命令调用，或直接说故事情节和需求。写作提示词可在 [ink-write/prompts/](ink-write/prompts/) 里改。
 
-### 用一句话开写
+| 调用 | 用途 | 输出 |
+| --- | --- | --- |
+| [`/ink-write`](ink-write/SKILL.md) | 构思、写作、评审、改稿 | `全文.txt` |
+| [`/ink-fanqie`](ink-fanqie/SKILL.md) | 查「番茄高热 / 渠道高热 / 全部」，按序号或标题取正文，也可导入单章拆解 | `每日热榜/YYYY-MM-DD/`、`fanqie-章节ID.txt` |
+| [`/ink-update`](ink-update/SKILL.md) | 检查和更新已安装的 InkForge 技能 | 各技能的版本和改动 |
 
-```text
-帮我写一篇一万字左右的番茄悬疑短篇。婚礼当天，我收到了十年前失踪的姐姐发来的消息，她让我别回头。
-```
+查榜时在本机浏览器弹窗登录，InkForge 不索取账号、验证码或 Cookie，默认关窗后不保留会话。
 
-故事会分批写。读完一批，随时可以告诉 AI 想改哪里。
+单章链接用 `https://fanqienovel.com/reader/<章节ID>`。遇到试读会查找并核对今日头条的公开全文，也可配合本地全文 TXT 拆解。
 
-```text
-把姐姐发来的消息放到第一句，先别揭开她失踪的原因。
-```
+## 写作规则
 
-### 查每日热榜
+- 引言约 150 字，开头立住冲突。每章 500–1000 字，结尾留悬念。
+- 首批写引言和第 1–4 章，之后每批 3–4 章，收尾可更少。每批评审后再继续。
+- 付费卡点放在关键转折那一章的末尾，完稿后核对是否落在全文的 35%–55% 处。
 
-```text
-看看今天的番茄高热榜，列出标题、作者、分类和字数。
-```
+## 模型手感参考
 
-也可以看「渠道高热」或「全部」。首次查榜时，在弹出的电脑浏览器里登录番茄作家专区。看到感兴趣的作品，再按序号或标题点名。
-
-```text
-把第 3 篇的正文发给我。
-```
-
-### 拆解一篇短故事
-
-把下面的链接换成你想看的番茄章节链接。
-
-```text
-帮我拆解这篇故事，看看开头怎么抓人、付费卡点留了什么悬念、结尾怎么回收伏笔。
-https://fanqienovel.com/reader/7644837723752104510
-```
-
-如果番茄只展示试读，InkForge 会在电脑浏览器里查找并核对今日头条上的公开版本。无法确认全文时，AI 会说明读到了哪里，只分析已读部分。
+[六个模型的短测原稿](samples/model-test.md)，看各模型写网文冲突的手感，按口味挑。
 
 ## 更新
 
-想知道有没有新版，可以直接问 AI。
-
 ```text
-帮我检查 InkForge 有没有更新，告诉我新版改了什么。
+检查 InkForge 有没有更新。
 ```
 
-想升级时，把下面这段话发给 AI。旧版没有更新入口时，也可以用这段话。
-
 ```text
-请按这个仓库里的更新说明，把当前项目中的 InkForge 写作技能更新到最新版。
-https://github.com/RicLumen/inkforge
-如果我改过技能里的提示词，请保留我的修改。
+把当前项目的 InkForge 更新到最新版，保留我改过的提示词。
 ```
 
-默认只更新当前项目。全局安装的用户可以说“更新全局安装的 InkForge”。写作和查榜时不会自动升级。详见[更新说明](short-story-skill/references/update.md)。
-
-## 故事是怎么写出来的
-
-1. **你定题材和剧情方向**，AI 帮你梳理人物关系、时间线和未解的伏笔。
-2. **分批写作**，第一批写引言和第 1–4 章，之后每批写 3–4 章，收尾时可以少写。字数和对话占比会自动统计。
-3. **每批按八项标准评审**，逐条修改，通过后再往下写。改到第 3 轮仍有分歧时，AI 会给出两个版本，由你决定。
-4. **写完后通读全篇**，检查人物、时间线和伏笔是否前后一致，再核对付费卡点的位置。
-
-### 默认写作格式
-
-| 项目 | 要求 |
-| :-- | :-- |
-| 总字数 | 动笔前不定，写到自然收束 |
-| 引言 | 约 150 字 |
-| 单章 | 500–1000 字，每章结尾留钩子 |
-| 分段 | 短句为主，每段一到三句，不写大段，也不一句一段 |
-| 截断点 | 锚点章（主角彻底决裂、亮出底牌或核心真相揭开的那一章）末尾就是付费卡点。全篇写完后，引言到锚点章应占全文 35%–55% |
-| 对话占比 | 本批低于 15% 时，评审会点出来 |
-
-[完整写作规则](short-story-skill/SKILL.md) · [每日热榜说明](short-story-skill/references/hotlist.md) · [番茄导入说明](short-story-skill/references/fanqie.md)
-
-## 模型短测
-
-六个模型写同两道 50–150 字小题的原样结果，见 [`samples/model-test.md`](samples/model-test.md)。
-
-## 注意
-
-AI 生成的内容发布前请人工审校，并按平台规则查原创性和敏感词。
+按各技能目录的 Git 提交判断版本。默认只更新当前项目，全局安装需明确指定。旧版 `short-story-skill` 见[迁移说明](ink-update/references/update.md#旧版迁移)。
 
 ## License
 
-MITNC-1.0（`LicenseRef-MITNC-1.0`），见 [`LICENSE`](LICENSE)。
+[MITNC-1.0](LICENSE) · 除 Anthropic 及协议列明的相关方外，可按协议自由使用、修改和商用。

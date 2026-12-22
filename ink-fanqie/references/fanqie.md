@@ -5,7 +5,7 @@
 ## 按链接读取
 
 ```bash
-python3 scripts/fanqie.py "https://fanqienovel.com/reader/7644837723752104510"
+python3 scripts/fanqie.py "https://fanqienovel.com/reader/<章节ID>"
 ```
 
 只核查来源和完整性时加 `--check`，不写正文文件。需要正文时直接导入，避免重复请求。

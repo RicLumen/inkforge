@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check or update just the installed InkForge skill, from the writing project root."""
+"""Check the installed InkForge skills and update each independently on request."""
 import argparse
 import json
 import os
@@ -9,7 +9,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-NAME = "short-story-skill"
+SKILLS = ("ink-write", "ink-fanqie", "ink-update")
+LEGACY = "short-story-skill"
+AGENT_DIRS = (".agents", ".claude", ".codex")
 SOURCE = "RicLumen/inkforge"
 REPOSITORY = f"https://github.com/{SOURCE}.git"
 BROWSER = Path("scripts/browser")
@@ -27,20 +29,20 @@ def run(cwd, *args):
                           env=env).stdout.strip()
 
 
-def installation(root, global_scope):
-    candidates = [root / d / "skills" / NAME for d in (".agents", ".claude", ".codex")]
+def installation(root, global_scope, name):
+    candidates = [root / d / "skills" / name for d in AGENT_DIRS]
     paths = {p.resolve() for p in candidates if (p / "SKILL.md").is_file()}
     if not paths:
-        raise ValueError("指定范围内未找到 InkForge，请核对安装位置。")
+        return None
     if len(paths) != 1 or not paths.issubset(candidates):
         raise ValueError("存在多个安装副本或链接指向范围外，请先核对安装位置。")
     lock = root / (".agents/.skill-lock.json" if global_scope else "skills-lock.json")
     if lock.is_symlink():
         raise ValueError("安装记录指向其他位置，未执行更新。")
-    entry = json.loads(lock.read_text(encoding="utf-8"))["skills"].get(NAME) if lock.exists() else None
+    entry = json.loads(lock.read_text(encoding="utf-8"))["skills"].get(name) if lock.exists() else None
     if entry is not None:
         if (entry.get("source", "").lower() != SOURCE.lower() or entry.get("sourceType") != "github"
-                or entry.get("skillPath") != f"{NAME}/SKILL.md" or entry.get("ref") not in (None, "main")):
+                or entry.get("skillPath") != f"{name}/SKILL.md" or entry.get("ref") not in (None, "main")):
             raise ValueError("安装来源或分支与 InkForge 主分支不符，未更改。")
     return paths.pop(), lock if entry is not None else None
 
@@ -66,22 +68,22 @@ def files(folder):
     return result
 
 
-def previous_version(repo, local):
+def previous_version(repo, name, local):
     # Also recognize older copies installed by hand without skills-lock.json.
-    history = run(repo, "git", "log", "--format=%H", "--", NAME).splitlines()
+    history = run(repo, "git", "log", "--format=%H", "--", name).splitlines()
     for commit in history[1:]:
-        run(repo, "git", "restore", "--source", commit, "--staged", "--worktree", "--", NAME)
-        if files(repo / NAME) == local:
+        run(repo, "git", "restore", "--source", commit, "--staged", "--worktree", "--", name)
+        if files(repo / name) == local:
             return commit
     return None
 
 
-def managed_update(root, global_scope):
+def managed_update(root, global_scope, name):
     # Let the same installer maintain the lock file and the agent links.
-    result = json.loads(run(root, "npx", "--yes", "skills@1.12.1", "update", NAME,
+    result = json.loads(run(root, "npx", "--yes", "skills@1.12.1", "update", name,
                             "-g" if global_scope else "-p", "--source", SOURCE, "-y", "--json"))
     scope = "global" if global_scope else "project"
-    if (len(result) != 1 or result[0].get("name") != NAME or result[0].get("scope") != scope
+    if (len(result) != 1 or result[0].get("name") != name or result[0].get("scope") != scope
             or result[0].get("status") != "updated"):
         raise ValueError("安装工具未能更新指定的 InkForge。")
 
@@ -102,13 +104,14 @@ def replace(root, target, lock, global_scope, source, expected):
         raise
     try:
         if lock:
-            managed_update(root, global_scope)
+            managed_update(root, global_scope, target.name)
         else:
             (staging / "next").rename(target)
         if files(target) != expected:
             raise ValueError("安装结果与刚检查的版本不一致，请重新检查更新。")
         browser = target / BROWSER
-        if (backup / BROWSER / "node_modules").is_dir() and (browser / "package-lock.json").is_file():
+        if (target.name == "ink-fanqie" and (backup / BROWSER / "node_modules").is_dir()
+                and (browser / "package-lock.json").is_file()):
             run(browser, "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund")
     except (Exception, KeyboardInterrupt):
         try:
@@ -124,38 +127,77 @@ def replace(root, target, lock, global_scope, source, expected):
     shutil.rmtree(staging, ignore_errors=True)
 
 
+def check_one(repo, root, name, global_scope, apply):
+    installed = installation(root, global_scope, name)
+    if not installed:
+        return None
+    target, lock = installed
+    local = files(target)
+    source = repo / name
+    if not (source / "SKILL.md").is_file():
+        raise ValueError("上游缺少技能入口，未执行更新。")
+    latest = files(source)
+    head = run(repo, "git", "log", "-1", "--format=%H", "--", name)
+    result = {"path": str(target), "latest": head[:12]}
+    if local == latest:
+        return dict(result, status="up_to_date", current=head[:12])
+
+    # The history search touches only this path in the disposable clone.
+    try:
+        old = previous_version(repo, name, local)
+    finally:
+        run(repo, "git", "restore", "--source", "HEAD", "--staged", "--worktree", "--", name)
+    if not old:
+        return dict(result, status="modified", hint="本地文件与官方版本不一致，已保留原文件。")
+    result["current"] = old[:12]
+    result["changes"] = run(repo, "git", "log", "--no-merges", "-5", "--format=%s",
+                            f"{old}..HEAD", "--", name).splitlines()
+    if not apply:
+        return dict(result, status="available")
+    if installation(root, global_scope, name) != installed or files(target) != local:
+        raise ValueError("检查期间安装有变动，请重新检查。")
+    replace(root, target, lock, global_scope, source, latest)
+    return dict(result, status="updated", previous=old[:12], current=head[:12])
+
+
 def update(root, *, global_scope=False, apply=False):
     root = root.resolve()
     if not global_scope and root == Path.home().resolve():
         raise ValueError("请从小说项目根目录运行。更新全局安装需明确指定 --global。")
-    target, lock = installation(root, global_scope)
-    local = files(target)
+    folders = [root / d / "skills" for d in AGENT_DIRS]
+    results = {}
+    report = {"scope": "global" if global_scope else "project", "skills": results}
+    legacy = [str(f / LEGACY) for f in folders if (f / LEGACY / "SKILL.md").is_file()]
+    if legacy:
+        report["migration"] = {
+            "paths": legacy,
+            "hint": "保留旧版 short-story-skill。请先备份 prompts/，按需安装新技能，再手动合并自定义提示词。",
+        }
+    installed = [name for name in SKILLS if any((f / name / "SKILL.md").is_file() for f in folders)]
+    if not installed:
+        if legacy:
+            return report
+        raise ValueError("指定范围内未找到 InkForge，请核对安装位置。")
     with tempfile.TemporaryDirectory(prefix="inkforge-check-") as temp:
         repo = Path(temp) / "upstream"
         run(temp, "git", "clone", "--quiet", "--single-branch", "--no-tags",
             "--branch", "main", REPOSITORY, str(repo))
-        source = repo / NAME
-        if not (source / "SKILL.md").is_file():
-            raise ValueError("上游缺少技能入口，未执行更新。")
-        latest = files(source)
-        head = run(repo, "git", "log", "-1", "--format=%H", "--", NAME)
-        result = {"scope": "global" if global_scope else "project", "path": str(target),
-                  "latest": head[:12]}
-        if local == latest:
-            return dict(result, status="up_to_date", current=head[:12])
-        old = previous_version(repo, local)
-        if not old:
-            return dict(result, status="modified", hint="本地文件与已发布版本不一致，已保留原文件。")
-        result["current"] = old[:12]
-        result["changes"] = run(repo, "git", "log", "--no-merges", "-5", "--format=%s",
-                                f"{old}..HEAD", "--", NAME).splitlines()
-        if not apply:
-            return dict(result, status="available")
-        run(repo, "git", "restore", "--source", "HEAD", "--staged", "--worktree", "--", NAME)
-        if files(target) != local:
-            raise ValueError("检查期间技能有变动，请重新检查。")
-        replace(root, target, lock, global_scope, source, latest)
-        return dict(result, status="updated", previous=old[:12], current=head[:12])
+        for name in installed:
+            try:
+                result = check_one(repo, root, name, global_scope, apply)
+                if not result:
+                    raise ValueError("检查期间安装位置发生变化。")
+                results[name] = result
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+                results[name] = {"status": "failed", "hint": str(exc)}
+    return report
+
+
+def exit_code(report):
+    statuses = {item["status"] for item in report["skills"].values()}
+    if "failed" in statuses:
+        return 1
+    return 2 if not statuses or "modified" in statuses else 0
 
 
 def main():
@@ -175,7 +217,7 @@ def main():
         print(f"检查或更新失败：{exc}", file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False))
-    return 2 if result["status"] == "modified" else 0
+    return exit_code(result)
 
 
 if __name__ == "__main__":
