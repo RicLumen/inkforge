@@ -6,7 +6,7 @@
 ### 中文短篇网文写作 skill
 
 <img src="https://img.shields.io/badge/version-v2.0.0-555?style=flat-square" alt="版本" height="28" />
-<img src="https://img.shields.io/badge/license-MIT-555?style=flat-square" alt="License" height="28" />
+<img src="https://img.shields.io/badge/license-MITNC--1.0-555?style=flat-square" alt="License" height="28" />
 
 </div>
 
@@ -134,4 +134,4 @@ AI 生成的内容发布前请人工审校，并按平台规则查原创性和�
 
 ## License
 
-MIT，见 [`LICENSE`](LICENSE)。
+MITNC-1.0（`LicenseRef-MITNC-1.0`），见 [`LICENSE`](LICENSE)。
