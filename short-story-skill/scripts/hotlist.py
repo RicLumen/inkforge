@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the writer dashboard's daily short-story list, then check each article."""
+"""List daily stories and retrieve selected articles on request."""
 import argparse
 import hashlib
 import json
@@ -8,12 +8,9 @@ import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
-from html import escape
 from http.client import HTTPException
 from pathlib import Path
-from string import Template
 from urllib.error import HTTPError
-from urllib.parse import quote
 
 import fanqie
 
@@ -74,42 +71,39 @@ def write_file(dest, content):
 
 def save(folder, board):
     write_file(folder / "榜单.json", json.dumps(board, ensure_ascii=False, indent=2) + "\n")
-    write_file(folder / "index.html", render(board))
 
 
-def render(board):
-    template = Template((Path(__file__).resolve().parents[1] / "assets/hotlist.html").read_text(encoding="utf-8"))
-    labels = {"complete": "已核对", "review": "待校对", "failed": "未获取", "pending": "未读取"}
-    rows = board["entries"]
-    done = sum(row["status"] == "complete" for row in rows)
-    summary = f"共 {len(rows)} 篇　·　已核对 {done} 篇　·　待处理 {len(rows) - done} 篇"
-    buttons = "".join(f'<button data-filter="{name}">{name}</button>' for name in (*CHANNELS, "待处理"))
-    blocks = []
-    for row in rows:
-        status, item_id = row["status"], row["id"]
-        source = ""
-        if item_id:
-            url = (f"https://www.toutiao.com/article/{item_id}/" if row.get("source") == "toutiao"
-                   else f"https://fanqienovel.com/reader/{item_id}")
-            source = f'<a class="source" href="{url}" target="_blank" rel="noopener">来源 ↗</a>'
-        local = ""
-        if status in ("complete", "review") and row.get("file") == filename(row):
-            local = f'<a class="read" href="{quote(row["file"])}" target="_blank" rel="noopener">读正文</a>'
-        size = f'{row["expected"]:,} 字' if isinstance(row["expected"], int) else "字数未知"
-        meta = " · ".join([row["author"], row["channel"], *row["tags"][:3], size])
-        hint = row.get("hint", "")
-        if status == "complete" and "200 字" in row.get("checked_against", ""):
-            hint = row["checked_against"]
-        if status == "review":
-            hint = f'实读 {row["chars"]:,} 字，{hint}'
-        blocks.append(
-            f'<article data-channel="{escape(row["channel"])}" data-state="{status}">'
-            f'<span class="num">{row["rank"]:02d}</span><div class="meta">'
-            f'<h2>{escape(row["title"])}</h2><small>{escape(meta)}</small>'
-            f'<p class="review">{escape(hint)}</p></div>'
-            f'<aside><span class="status {status}">{labels[status]}</span>{source}{local}</aside></article>'
-        )
-    return template.substitute(day=escape(board["date"]), summary=summary, buttons=buttons, rows="".join(blocks))
+def select_rows(board, channel, ranks=None, title=None):
+    """Number rows in the displayed channel without changing the saved global order."""
+    rows = [r for r in board["entries"] if channel == "全部" or r["channel"] == channel]
+    numbered = list(enumerate(rows, 1))
+    if ranks:
+        if any(i < 1 or i > len(rows) for i in ranks):
+            raise ValueError(f"{channel}共 {len(rows)} 篇，请按本次榜单序号选择。")
+        return [numbered[i - 1] for i in dict.fromkeys(ranks)]
+    if title is not None:
+        query = title.strip()
+        matches = [(i, r) for i, r in numbered if r["title"] == query]
+        if not matches and query:
+            matches = [(i, r) for i, r in numbered if query in r["title"]]
+        if not matches:
+            raise ValueError("当前榜单没有匹配的标题。")
+        if len(matches) > 1:
+            choices = "、".join(str(i) for i, _ in matches)
+            raise ValueError(f"匹配到多篇作品，请按序号选择（{choices}）。")
+        return matches
+    return numbered
+
+
+def result_entry(rank, row, folder, with_text):
+    item = {"rank": rank, **{key: row[key] for key in ("title", "author", "channel", "tags", "expected")}}
+    if with_text:
+        for key in ("status", "source", "chars", "checked_against", "hint"):
+            if key in row:
+                item[key] = row[key]
+        if row.get("file"):
+            item["file"] = str((folder / row["file"]).resolve())
+    return item
 
 
 def filename(row):
@@ -124,10 +118,8 @@ def cached(folder, row):
     return dest.is_file() and hashlib.sha256(dest.read_bytes()).hexdigest() == row.get("sha256")
 
 
-def collect(folder, board, channel="全部"):
-    for row in board["entries"]:
-        if channel != "全部" and row["channel"] != channel:
-            continue
+def collect(folder, board, selected):
+    for rank, row in selected:
         if cached(folder, row):
             continue
         for field in ("hint", "file", "source", "chars", "sha256", "checked_against"):
@@ -152,7 +144,7 @@ def collect(folder, board, channel="全部"):
         except (OSError, HTTPException, ValueError, subprocess.SubprocessError) as exc:
             row.update(status="failed", hint=str(exc)[:200])
         save(folder, board)
-        print(f"{row['rank']}/{board['total']} {row['status']} {row.get('chars','-')}/{row['expected']} {row.get('hint','')}", file=sys.stderr, flush=True)
+        print(f"第 {rank} 篇 {row['status']} {row.get('chars','-')}/{row['expected']} {row.get('hint','')}", file=sys.stderr, flush=True)
 
 
 def daily(folder, day, *, refresh=False, remember=False):
@@ -173,7 +165,7 @@ def daily(folder, day, *, refresh=False, remember=False):
     board = {"date": day, "total": raw["total"], "entries": board_rows(raw)}
     for row in board["entries"]:
         old = previous.get(row["id"])
-        if (old and cached(folder, old)
+        if (old and old.get("status") == "complete"
                 and all(old[k] == row[k] for k in ("title", "author", "intro", "expected"))):
             for key in ("status", "file", "sha256", "source", "chars", "checked_against"):
                 if key in old:
@@ -183,10 +175,14 @@ def daily(folder, day, *, refresh=False, remember=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="按北京时间读取番茄作家专区每日热榜，默认导入整榜正文。")
+    ap = argparse.ArgumentParser(description="默认只列出每日热榜，按序号或标题获取正文。")
     ap.add_argument("--output", type=Path, default=Path("每日热榜"), help="热榜存放目录")
     ap.add_argument("--channel", choices=CHANNELS, default="全部")
-    ap.add_argument("--list-only", action="store_true", help="只列榜单，不导入正文")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--list-only", action="store_true", help="只列榜单（默认）")
+    mode.add_argument("--rank", type=int, nargs="+", help="按当前榜单的序号取正文，可指定多篇")
+    mode.add_argument("--title", help="按完整标题或唯一匹配的标题片段取正文")
+    mode.add_argument("--all", action="store_true", help="获取所选榜单的全部正文")
     ap.add_argument("--refresh", action="store_true", help="重新从作家专区取当天榜单")
     ap.add_argument("--remember", action="store_true", help="在本机独立浏览器目录保留作家专区登录状态")
     args = ap.parse_args()
@@ -194,16 +190,14 @@ def main():
     folder = args.output / day
     try:
         board = daily(folder, day, refresh=args.refresh, remember=args.remember)
-        if not args.list_only:
-            collect(folder, board, args.channel)
-        save(folder, board)
-        selected = [r for r in board["entries"] if args.channel == "全部" or r["channel"] == args.channel]
-        result = {"date": day, "channel": args.channel, "total": len(selected), "folder": str(folder),
-                  "complete": sum(r["status"] == "complete" for r in selected),
-                  "index": str(folder / "index.html"),
-                  "entries": [{k: v for k, v in row.items() if k not in ("intro", "sha256")} for row in selected]}
+        selected = select_rows(board, args.channel, args.rank, args.title)
+        with_text = args.all or args.rank is not None or args.title is not None
+        if with_text:
+            collect(folder, board, selected)
+        entries = [result_entry(i, row, folder, with_text) for i, row in selected]
+        result = {"date": day, "channel": args.channel, "total": len(entries), "entries": entries}
         print(json.dumps(result, ensure_ascii=False))
-        return 0 if args.list_only or all(r["status"] == "complete" for r in selected) else 2
+        return 0 if not with_text or all(item["status"] == "complete" for item in entries) else 2
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         print(f"热榜读取失败：{exc}", file=sys.stderr)
         return 1

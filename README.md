@@ -59,20 +59,23 @@ python3 short-story-skill/scripts/count_chapters.py 全文.txt --anchor-chapter 
 
 ### 每日热榜
 
+直接在对话里查榜，看到感兴趣的作品再点名要正文。
+
 ```text
-/short-story-skill 每日热榜，获取今天全部热门故事的正文
-/short-story-skill 只看今天的渠道高热榜单
+/short-story-skill 看今天的番茄高热榜
+把第 3 篇的正文发给我
 ```
 
-Skill 会打开番茄作家专区的「热门故事」。在电脑浏览器里登录后，按页面实际条数读取全部作品，逐篇核对正文。阅读页可按番茄高热、渠道高热和待处理状态筛选，也能搜索书名、作者和题材。
+默认列出序号、标题、作者、榜别、分类标签和字数。回复序号或标题后，Skill 只获取指定作品，把核对通过的 TXT 发到当前对话。首次取榜时需要在电脑浏览器里登录番茄作家专区。
 
-使用下方同一套浏览器依赖。安装后也能直接在仓库根目录运行。
+使用下方的浏览器依赖。安装后也可以在仓库根目录运行。
 
 ```bash
-python3 short-story-skill/scripts/hotlist.py
+python3 short-story-skill/scripts/hotlist.py --channel 番茄高热
+python3 short-story-skill/scripts/hotlist.py --channel 番茄高热 --rank 3
 ```
 
-打开 `每日热榜/YYYY-MM-DD/index.html` 阅读。日期按北京时间计算，当天再次运行会复用已核对的文件。需要重新取榜时加 `--refresh`。登录状态、筛选命令和文件说明见[每日热榜说明](short-story-skill/references/hotlist.md)。
+当天复用榜单和已核对的正文。完整参数见[每日热榜说明](short-story-skill/references/hotlist.md)。
 
 ### 从番茄链接导入短故事
 
@@ -107,7 +110,6 @@ inkforge/
 ├── samples/model-test.md         # 模型短测结果
 └── short-story-skill/            # 安装包
     ├── SKILL.md                  # 流程和全部规则
-    ├── assets/hotlist.html       # 本地阅读页模板
     ├── prompts/                  # 构思 / 写作 / 评审提示词
     ├── references/               # 评审量表、状态卡、去 AI 味检查、番茄导入
     └── scripts/                  # 计数、章节导入、每日热榜和浏览器读取
