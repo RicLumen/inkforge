@@ -57,20 +57,37 @@ python3 short-story-skill/scripts/count_chapters.py 全文.txt --batch-from 5
 python3 short-story-skill/scripts/count_chapters.py 全文.txt --anchor-chapter 6 --final
 ```
 
+### 导入番茄短故事
+
+把章节链接发给 Skill 即可检查正文是否完整。有补充材料时，可以这样说。
+
+```text
+/short-story-skill 检查这个番茄章节。若有截断，用附件「后半篇.MOV」补齐，再分析开头的悬念。
+```
+
+网页只提供试读时，链接本身无法补出后文。可以用有权使用的 TXT，或在 iPhone 上从截断前一屏开始连续录一次，慢慢向上滚到结尾。工具自动去重、在本机识别录屏并拼接，录屏结果单独保存为待校对稿。无需逐页截图或提供账号。
+
+```bash
+python3 short-story-skill/scripts/fanqie.py "https://fanqienovel.com/reader/7644837723752104510" --check
+```
+
+只读网页或拼接 TXT 用 Python 标准库即可。录屏依赖、裁剪选项和输出状态见[番茄导入说明](short-story-skill/references/fanqie.md)。
+
 ## 目录
 
 ```
 inkforge/
-├── .github/workflows/check.yml   # 推送时跑 dev/ 里的两项检查
+├── .github/workflows/check.yml   # 推送时跑 dev/ 里的检查
 ├── dev/                          # 维护用，不进安装包
 │   ├── check_pointers.py         # 文档引用和关键数字检查
-│   └── test_count_chapters.py    # 计数脚本测试
+│   ├── test_count_chapters.py    # 计数脚本测试
+│   └── test_fanqie*.py           # 阅读页、拼接与录屏测试
 ├── samples/model-test.md         # 模型短测结果
 └── short-story-skill/            # 安装包
     ├── SKILL.md                  # 流程和全部规则
     ├── prompts/                  # 构思 / 写作 / 评审提示词
-    ├── references/               # 评审量表、状态卡、去 AI 味检查
-    └── scripts/count_chapters.py # 计数脚本
+    ├── references/               # 评审量表、状态卡、去 AI 味检查、番茄导入
+    └── scripts/                  # 计数、番茄章节导入和录屏识别
 ```
 
 ## 模型短测
