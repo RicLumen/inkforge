@@ -46,13 +46,15 @@ npx skills add RicLumen/inkforge --skill ink-write ink-fanqie ink-update -g
 
 | 调用 | 用途 | 输出 |
 | --- | --- | --- |
-| [`/ink-write`](ink-write/SKILL.md) | 构思、写作、评审、改稿 | `全文.txt` |
+| [`/ink-write`](ink-write/SKILL.md) | 二次构思、写作、评审、改稿 | 构思在对话里，正文存入 `全文.txt` |
 | [`/ink-fanqie`](ink-fanqie/SKILL.md) | 查「番茄高热 / 渠道高热 / 全部」，按序号或标题取正文，也可导入单章拆解 | `每日热榜/YYYY-MM-DD/`、`fanqie-章节ID.txt` |
 | [`/ink-update`](ink-update/SKILL.md) | 检查和更新已安装的 InkForge 技能 | 各技能的版本和改动 |
 
 查榜时在本机浏览器弹窗登录，InkForge 不索取账号、验证码或 Cookie，默认关窗后不保留会话。
 
 单章链接用 `https://fanqienovel.com/reader/<章节ID>`。遇到试读会查找并核对今日头条的公开全文，也可配合本地全文 TXT 拆解。
+
+二次构思时，给一篇参考小说或热榜序号，AI 会从性转、换身份、换背景、换题材中挑最能引出反转的改动。先给一个情节方案，你说开写再写正文。
 
 ## 写作规则
 
